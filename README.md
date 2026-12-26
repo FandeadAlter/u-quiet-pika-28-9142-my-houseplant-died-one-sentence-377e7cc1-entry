@@ -15,7 +15,7 @@ OUTPUT_DIR=/output python3 -P -s main.py
 cat /output/entry.txt
 ```
 
-`OUTPUT_DIR` is respected when set; without it, the program writes to `/output/entry.txt`. The program asserts the entry is 1–200 characters before writing.
+`OUTPUT_DIR` is respected when set; without it, the program writes to `/output/entry.txt`. The program validates that the entry is a single sentence of 1–200 characters before writing it verbatim, with no trailing newline.
 
 ## Verification
 
