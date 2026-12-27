@@ -8,6 +8,7 @@ no randomness, no network, no timestamps.
 
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 ENTRY = "With respect, you left me facing a radiator with a sticky note that said 'be strong,' so I made the only dignified choice a fern has left and died on principle."
@@ -34,9 +35,29 @@ def main() -> int:
         return 1
 
     output_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
+    if output_dir.exists() and not output_dir.is_dir():
+        print(
+            f"error: OUTPUT_DIR {output_dir} exists and is not a directory",
+            file=sys.stderr,
+        )
+        return 1
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / "entry.txt"
-    target.write_text(ENTRY, encoding="utf-8", newline="")
+
+    # Atomic write: write to a temp file in the same directory, then
+    # rename over the target, so entry.txt is never left truncated.
+    fd, tmp_name = tempfile.mkstemp(dir=output_dir, prefix=".entry-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as tmp:
+            tmp.write(ENTRY)
+        os.replace(tmp_name, target)
+    except BaseException:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
     print(f"wrote {target} ({len(ENTRY)} chars)")
     return 0
 
